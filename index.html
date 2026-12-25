@@ -112,7 +112,13 @@ button{font-family:inherit}
 .lb-tier-lo{background:#eef0f3;color:#525c6b}
 .lb-val{flex-shrink:0;font-weight:800;font-size:14.5px;letter-spacing:-0.01em;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
 @keyframes lbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.lb-row{animation:lbIn .5s cubic-bezier(.2,.7,.3,1) both}
+.lb-row{animation:lbIn .5s cubic-bezier(.2,.7,.3,1) both}\n.lb-roles{margin-top:14px;padding-top:14px;border-top:1px dashed var(--border-2)}
+.lb-roles-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);margin:0 0 10px}
+.lb-role-row{display:flex;align-items:center;gap:14px;padding:11px 16px;margin-bottom:8px;border:1px dashed var(--border-2);border-radius:12px;background:var(--surface-2)}
+.lb-role-row:last-child{margin-bottom:0}
+.lb-role-row .lb-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-role-tag{flex-shrink:0;font-weight:700;font-size:11.5px;letter-spacing:.04em;color:var(--accent);background:#e8f0fe;padding:5px 11px;border-radius:7px;white-space:nowrap}
+
 .lb-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:42px 22px 36px;border:1px dashed var(--border-2);border-radius:14px;background:var(--surface-2)}
 .lb-empty h3{font-size:19px;font-weight:800;letter-spacing:-0.01em}
 .lb-empty p{max-width:430px;color:var(--muted);font-size:14.5px;line-height:1.6}
@@ -256,6 +262,7 @@ footer{border-top:1px solid var(--border);background:var(--surface);padding:40px
       </div>
       <div class="lb-meta"><span id="lbCount">8 игроков</span><b id="lbKitLabel">Все режимы</b></div>
       <div class="lb-list" id="lbList" role="list" aria-label="Таблица лидеров"></div>
+      <div class="lb-roles hidden" id="lbRoles" aria-label="Роли в ките"></div>
       <div class="lb-empty hidden" id="lbEmpty">
         <h3 id="lbEmptyTitle">Рейтинг пуст</h3>
         <p id="lbEmptyDesc">Сейчас в общем рейтинге никого нет. Первыми на листе станут игроки, прошедшие проверку в PvP-режиме.</p>
@@ -408,9 +415,19 @@ footer{border-top:1px solid var(--border);background:var(--surface);padding:40px
       tiers:{'OP':{t:'HT 4',v:4}} }
   ];
 
+  var ROLES = [
+    { name:'ABasicSquid', roles:[{kit:'Cart',role:'Тиртестер'},{kit:'Cart',role:'Эвалер'}] },
+    { name:'Okak12324353422', roles:[{kit:'OP',role:'Тиртестер'},{kit:'NetherPot',role:'Тиртестер'},{kit:'Cart',role:'Тиртестер'},{kit:'DiamondPot',role:'Тиртестер'},{kit:'OP',role:'Эвалер'},{kit:'NetherPot',role:'Эвалер'},{kit:'Cart',role:'Эвалер'},{kit:'DiamondPot',role:'Эвалер'},{role:'Создатель тирлиста'}] },
+    { name:'Smertniy', roles:[{kit:'OP',role:'Тиртестер'},{kit:'Vanilla',role:'Тиртестер'},{kit:'Sword',role:'Тиртестер'},{kit:'OP',role:'Эвалер'},{kit:'Sword',role:'Эвалер'}] },
+    { name:'MeowwLuna', roles:[{kit:'Cart',role:'Эвалер'}] },
+    { name:'tempel', roles:[{kit:'DiamondPot',role:'Тиртестер'}] },
+    { name:'Arugorn', roles:[{kit:'SpearMace',role:'Тиртестер'}] }
+  ];
+
   var lbTabs = document.getElementById('lbTabs');
   var lbSearch = document.getElementById('lbSearch');
   var lbList = document.getElementById('lbList');
+  var lbRoles = document.getElementById('lbRoles');
   var lbEmpty = document.getElementById('lbEmpty');
   var lbEmptyTitle = document.getElementById('lbEmptyTitle');
   var lbEmptyDesc = document.getElementById('lbEmptyDesc');
@@ -430,6 +447,18 @@ footer{border-top:1px solid var(--border);background:var(--surface);padding:40px
   }
   function tierClass(t){ return t.charAt(0) === 'H' ? 'lb-tier-hi' : 'lb-tier-lo'; }
 
+  function roleHolders(kit, q){
+    var out = [];
+    ROLES.forEach(function(r){
+      if (q && r.name.toLowerCase().indexOf(q) === -1) return;
+      var roles = r.roles.filter(function(x){ return x.kit === kit; }).map(function(x){ return x.role; });
+      roles = roles.filter(function(x, i, arr){ return arr.indexOf(x) === i; });
+      if (!roles.length) return;
+      out.push({ name:r.name, roles:roles });
+    });
+    return out;
+  }
+
   function lbRender(){
     var q = lbState.query.trim().toLowerCase();
     var kit = lbState.kit;
@@ -446,9 +475,12 @@ footer{border-top:1px solid var(--border);background:var(--surface);padding:40px
     }
     lbCount.textContent = rows.length + ' ' + pluralPlayers(rows.length);
     lbKitLabel.textContent = kit === 'overall' ? 'Все режимы' : 'Кит: ' + kit;
-    if (!rows.length){
+    var roles = kit === 'overall' ? [] : roleHolders(kit, q);
+    if (!rows.length && !roles.length){
       lbList.innerHTML = '';
       lbList.style.display = 'none';
+      lbRoles.innerHTML = '';
+      lbRoles.classList.add('hidden');
       lbEmpty.classList.remove('hidden');
       if (q){
         lbEmptyTitle.textContent = 'Ничего не найдено';
@@ -481,6 +513,15 @@ footer{border-top:1px solid var(--border);background:var(--surface);padding:40px
         '<span class="lb-val">' + val + '</span>' +
       '</div>';
     }).join('');
+    if (roles.length){
+      lbRoles.classList.remove('hidden');
+      lbRoles.innerHTML = '<div class="lb-roles-title">Роль в ките</div>' + roles.map(function(r){
+        return '<div class="lb-role-row"><span class="lb-name">' + r.name + '</span><span class="lb-role-tag">' + r.roles.join(' · ') + '</span></div>';
+      }).join('');
+    } else {
+      lbRoles.classList.add('hidden');
+      lbRoles.innerHTML = '';
+    }
   }
 
   lbTabs.addEventListener('click', function(e){
