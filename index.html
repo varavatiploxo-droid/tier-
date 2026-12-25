@@ -99,6 +99,20 @@ button{font-family:inherit}
 .lb-tab.active{background:var(--text);color:#fff;border-color:var(--text)}
 .lb-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .lb-meta b{color:var(--text)}
+.lb-list{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+.lb-row{display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);transition:transform .2s,border-color .2s}
+.lb-row:hover{transform:translateY(-1px);border-color:var(--border-2)}
+.lb-rank{flex-shrink:0;min-width:36px;text-align:center;font-weight:800;font-size:13px;letter-spacing:.04em;color:var(--muted-2);font-variant-numeric:tabular-nums}
+.lb-row.is-top .lb-rank{color:var(--accent)}
+.lb-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.lb-name{font-weight:700;font-size:15.5px;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-pos{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb-tier{flex-shrink:0;font-weight:800;font-size:11px;letter-spacing:.07em;padding:5px 10px;border-radius:7px;white-space:nowrap}
+.lb-tier-hi{background:#e8f0fe;color:#1d4ed8}
+.lb-tier-lo{background:#eef0f3;color:#525c6b}
+.lb-val{flex-shrink:0;font-weight:800;font-size:14.5px;letter-spacing:-0.01em;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+@keyframes lbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.lb-row{animation:lbIn .5s cubic-bezier(.2,.7,.3,1) both}
 .lb-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:42px 22px 36px;border:1px dashed var(--border-2);border-radius:14px;background:var(--surface-2)}
 .lb-empty h3{font-size:19px;font-weight:800;letter-spacing:-0.01em}
 .lb-empty p{max-width:430px;color:var(--muted);font-size:14.5px;line-height:1.6}
@@ -240,8 +254,9 @@ footer{border-top:1px solid var(--border);background:var(--surface);padding:40px
         <button type="button" class="lb-tab" role="tab" aria-selected="false" data-kit="Vanilla">Vanilla</button>
         <button type="button" class="lb-tab" role="tab" aria-selected="false" data-kit="Sword">Sword</button>
       </div>
-      <div class="lb-meta"><span id="lbCount">0 игроков</span><b id="lbKitLabel">Все режимы</b></div>
-      <div class="lb-empty">
+      <div class="lb-meta"><span id="lbCount">8 игроков</span><b id="lbKitLabel">Все режимы</b></div>
+      <div class="lb-list" id="lbList" role="list" aria-label="Таблица лидеров"></div>
+      <div class="lb-empty hidden" id="lbEmpty">
         <h3 id="lbEmptyTitle">Рейтинг пуст</h3>
         <p id="lbEmptyDesc">Сейчас в общем рейтинге никого нет. Первыми на листе станут игроки, прошедшие проверку в PvP-режиме.</p>
         <a class="btn btn-primary btn-sm" href="https://discord.gg/H8RmRp5CQ7" target="_blank" rel="noopener">Оставить заявку на тир
@@ -373,30 +388,99 @@ footer{border-top:1px solid var(--border);background:var(--surface);padding:40px
   }
   observeReveals();
 
-  /* ---------- leaderboard (пусто) ---------- */
+  /* ---------- leaderboard (8 игроков) ---------- */
+  var PLAYERS = [
+    { rank:1, name:'ABasicSquid', total:36, pos:'Тиртестер(Cart), Эвалер(Cart)',
+      tiers:{'OP':{t:'LT 3',v:6},'NetherPot':{t:'LT 3',v:6},'DiamondPot':{t:'HT 4',v:4},'SpearMace':{t:'HT 4',v:4},'Cart':{t:'LT 2',v:16}} },
+    { rank:2, name:'Okak12324353422', total:34, pos:'Тиртестер(OP, NetherPot, Cart, Diamond Pot), Эвалер(OP, NetherPot, Cart, Diamond Pot), создатель тирлиста',
+      tiers:{'OP':{t:'HT 3',v:10},'NetherPot':{t:'LT 3',v:6},'DiamondPot':{t:'LT 3',v:6},'SpearMace':{t:'HT 5',v:2},'Cart':{t:'LT 3',v:6},'Sword':{t:'HT 4',v:4}} },
+    { rank:3, name:'Smertniy', total:18, pos:'Тиртестер(OP, Vanilla, Sword), Эвалер(OP, Sword)',
+      tiers:{'OP':{t:'LT 3',v:6},'Vanilla':{t:'LT 3',v:6},'Sword':{t:'LT 3',v:6}} },
+    { rank:4, name:'MeowwLuna', total:16, pos:'Эвалер(Cart)',
+      tiers:{'Cart':{t:'HT 3',v:10},'Sword':{t:'LT 3',v:6}} },
+    { rank:5, name:'tempel', total:12, pos:'Тиртестер(Diamond Pot)',
+      tiers:{'NetherPot':{t:'LT 4',v:3},'DiamondPot':{t:'LT 3',v:6},'SpearMace':{t:'LT 4',v:3}} },
+    { rank:6, name:'Arugorn', total:6, pos:'Тиртестер(SpearMace)',
+      tiers:{'Cart':{t:'LT 3',v:6}} },
+    { rank:7, name:'brotan22', total:4, pos:'Нету',
+      tiers:{'NetherPot':{t:'HT 4',v:4}} },
+    { rank:8, name:'MolowwN21', total:4, pos:'Нету',
+      tiers:{'OP':{t:'HT 4',v:4}} }
+  ];
+
   var lbTabs = document.getElementById('lbTabs');
   var lbSearch = document.getElementById('lbSearch');
+  var lbList = document.getElementById('lbList');
+  var lbEmpty = document.getElementById('lbEmpty');
   var lbEmptyTitle = document.getElementById('lbEmptyTitle');
   var lbEmptyDesc = document.getElementById('lbEmptyDesc');
   var lbKitLabel = document.getElementById('lbKitLabel');
   var lbCount = document.getElementById('lbCount');
   var lbState = { kit:'overall', query:'' };
 
+  function pluralPlayers(n){
+    if (n === 1) return 'игрок';
+    if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return 'игрока';
+    return 'игроков';
+  }
+  function pluralPoints(n){
+    if (n === 1) return 'очко';
+    if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return 'очка';
+    return 'очков';
+  }
+  function tierClass(t){ return t.charAt(0) === 'H' ? 'lb-tier-hi' : 'lb-tier-lo'; }
+
   function lbRender(){
-    var q = lbState.query.trim();
+    var q = lbState.query.trim().toLowerCase();
     var kit = lbState.kit;
-    lbKitLabel.textContent = kit === 'overall' ? 'Все режимы' : 'Кит: ' + kit;
-    lbCount.textContent = '0 игроков';
-    if (q){
-      lbEmptyTitle.textContent = 'Ничего не найдено';
-      lbEmptyDesc.textContent = 'По запросу «' + q + '» совпадений нет. Лидерборд наполняется после проверки в PvP-режиме.';
-    } else if (kit === 'overall'){
-      lbEmptyTitle.textContent = 'Рейтинг пуст';
-      lbEmptyDesc.textContent = 'Сейчас в общем рейтинге никого нет. Первыми на листе станут игроки, прошедшие проверку в PvP-режиме.';
+    var rows;
+    if (kit === 'overall'){
+      rows = PLAYERS.filter(function(p){ return !q || p.name.toLowerCase().indexOf(q) !== -1; });
+      rows = rows.slice().sort(function(a, b){ return b.total - a.total; });
     } else {
-      lbEmptyTitle.textContent = 'Рейтинг пуст';
-      lbEmptyDesc.textContent = 'В режиме «' + kit + '» пока нет зарегистрированных игроков. Первыми в нём станут те, кто пройдёт проверку в PvP-режиме.';
+      rows = PLAYERS.filter(function(p){ return p.tiers[kit] && (!q || p.name.toLowerCase().indexOf(q) !== -1); });
+      rows = rows.slice().sort(function(a, b){
+        var d = b.tiers[kit].v - a.tiers[kit].v;
+        return d !== 0 ? d : a.rank - b.rank;
+      });
     }
+    lbCount.textContent = rows.length + ' ' + pluralPlayers(rows.length);
+    lbKitLabel.textContent = kit === 'overall' ? 'Все режимы' : 'Кит: ' + kit;
+    if (!rows.length){
+      lbList.innerHTML = '';
+      lbList.style.display = 'none';
+      lbEmpty.classList.remove('hidden');
+      if (q){
+        lbEmptyTitle.textContent = 'Ничего не найдено';
+        lbEmptyDesc.textContent = 'По запросу «' + lbState.query.trim() + '» совпадений нет. Лидерборд наполняется после проверки в PvP-режиме.';
+      } else {
+        lbEmptyTitle.textContent = 'Рейтинг пуст';
+        lbEmptyDesc.textContent = 'В режиме «' + kit + '» пока нет зарегистрированных игроков. Первыми в нём станут те, кто пройдёт проверку в PvP-режиме.';
+      }
+      return;
+    }
+    lbEmpty.classList.add('hidden');
+    lbList.style.display = '';
+    lbList.innerHTML = rows.map(function(p, i){
+      var rank = kit === 'overall' ? p.rank : (i + 1);
+      var pos = p.pos && p.pos !== 'Нету' ? '<span class="lb-pos">' + p.pos + '</span>' : '';
+      var chip = '';
+      var val;
+      if (kit === 'overall'){
+        val = p.total + ' ' + pluralPoints(p.total);
+      } else {
+        var t = p.tiers[kit];
+        chip = '<span class="lb-tier ' + tierClass(t.t) + '">' + t.t + '</span>';
+        val = t.v + ' ' + pluralPoints(t.v);
+      }
+      var delay = Math.min(i * 0.05, 0.5).toFixed(2);
+      return '<div class="lb-row' + (i === 0 ? ' is-top' : '') + '" role="listitem" style="animation-delay:' + delay + 's">' +
+        '<span class="lb-rank">#' + rank + '</span>' +
+        '<div class="lb-info"><span class="lb-name">' + p.name + '</span>' + pos + '</div>' +
+        chip +
+        '<span class="lb-val">' + val + '</span>' +
+      '</div>';
+    }).join('');
   }
 
   lbTabs.addEventListener('click', function(e){
